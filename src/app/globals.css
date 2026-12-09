@@ -1,0 +1,49 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+:root {
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: #F8FAFC;
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: #F8FAFC;
+  color: #0F172A;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button, input, select, textarea {
+  font: inherit;
+}
+
+/* Smooth focus rings */
+:focus-visible {
+  outline: 2px solid #16794B;
+  outline-offset: 2px;
+}
+
+/* Gradient backgrounds used on marketing pages */
+.hero-gradient {
+  background:
+    radial-gradient(ellipse 80% 50% at 70% 20%, rgba(34, 197, 94, 0.12), transparent),
+    radial-gradient(ellipse 60% 40% at 20% 80%, rgba(22, 121, 75, 0.08), transparent),
+    #F8FAFC;
+}
+
+.section-gradient {
+  background: linear-gradient(180deg, #F8FAFC 0%, #FFFFFF 100%);
+}
