@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -6,8 +7,6 @@ import {
   ArrowLeftRight,
   BadgeCheck,
   LayoutDashboard,
-  Settings,
-  Store,
   Wallet,
 } from "lucide-react";
 
@@ -28,8 +27,12 @@ export function Sidebar() {
           w
         </div>
         <div>
-          <div className="text-xl font-bold tracking-tight text-ink">witty</div>
-          <div className="text-xs text-muted">Every sale becomes credit.</div>
+          <div className="text-xl font-bold tracking-tight text-ink">
+            witty
+          </div>
+          <div className="text-xs text-muted">
+            Every sale becomes credit.
+          </div>
         </div>
       </Link>
 
@@ -40,6 +43,7 @@ export function Sidebar() {
       <nav className="space-y-1">
         {links.map(({ href, label, icon: Icon }) => {
           const active = pathname === href;
+
           return (
             <Link
               key={href}
@@ -58,15 +62,12 @@ export function Sidebar() {
       </nav>
 
       <div className="mt-auto rounded-2xl bg-canvas p-4">
-        <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-ink">
-          <Store size={16} /> Adeola Mini Mart
+        <div className="text-sm font-semibold text-ink">
+          Witty merchant workspace
         </div>
-        <p className="text-xs leading-5 text-muted">
-          Merchant workspace · Demo mode
+        <p className="mt-1 text-xs leading-5 text-muted">
+          Your shop information is retrieved from your connected wallet.
         </p>
-        <div className="mt-4 flex items-center gap-2 text-xs text-muted">
-          <Settings size={14} /> Settings
-        </div>
       </div>
     </aside>
   );

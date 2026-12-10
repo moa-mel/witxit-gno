@@ -1,48 +1,122 @@
+
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
-import type { PaymentMethod, Sale } from "@/types";
-import { initialSales } from "@/lib/demo-data";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
-export function useSales() {
-  const [sales, setSales] = useState<Sale[]>(initialSales);
+import {
+  getMerchant,
+  getMerchantSales,
+  type Merchant,
+  type OnChainSale,
+} from "@/lib/gno";
 
-  const addSale = useCallback(
-    (input: {
-      amount: number;
-      method: PaymentMethod;
-      customer: string;
-      description: string;
-    }) => {
-      const id = `RCP-${1285 + sales.length}`;
-      const next: Sale = {
-        id,
-        amount: input.amount,
-        method: input.method,
-        customer: input.customer,
-        description: input.description || "Sale",
-        status: "PENDING",
-        createdAt: new Date().toISOString(),
-      };
-      setSales((prev) => [next, ...prev]);
-    },
-    [sales.length]
-  );
+import type { Sale } from "@/types";
 
-  const confirmSale = useCallback((id: string) => {
-    setSales((prev) =>
-      prev.map((s) => (s.id === id ? { ...s, status: "CONFIRMED" } : s))
-    );
-  }, []);
+interface UseSalesResult {
+  merchant: Merchant | null;
+  sales: Sale[];
+  loading: boolean;
+  error: string;
+  refresh: () => Promise<void>;
+  metrics: {
+    total: number;
+    count: number;
+    pending: number;
+    average: number;
+  };
+}
+
+function mapOnChainSale(sale: OnChainSale): Sale {
+  const rawAmount = Number(sale.Amount);
+
+  // The Witty contract stores the smallest currency unit.
+  // For NGN, this means kobo -> naira.
+  const amount =
+    sale.Currency.toUpperCase() === "NGN"
+      ? rawAmount / 100
+      : rawAmount;
+
+  return {
+    id: sale.ID,
+    amount,
+    method: sale.PaymentMethod,
+    customer: sale.CustomerAddress,
+    description: sale.Description || "Sale",
+    status: sale.Confirmed ? "CONFIRMED" : "PENDING",
+    createdAt: `Block ${sale.CreatedAtHeight}`,
+    currency: sale.Currency,
+  };
+}
+
+export function useSales(address: string | undefined): UseSalesResult {
+  const [merchant, setMerchant] = useState<Merchant | null>(null);
+  const [sales, setSales] = useState<Sale[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const refresh = useCallback(async () => {
+    if (!address) {
+      setMerchant(null);
+      setSales([]);
+      return;
+    }
+
+    setLoading(true);
+    setError("");
+
+    try {
+      const [merchantData, onChainSales] = await Promise.all([
+        getMerchant(address),
+        getMerchantSales(address),
+      ]);
+
+      setMerchant(merchantData);
+      setSales(onChainSales.map(mapOnChainSale));
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Could not load merchant data from Gno."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [address]);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
 
   const metrics = useMemo(() => {
-    const confirmed = sales.filter((s) => s.status === "CONFIRMED");
-    const total = confirmed.reduce((sum, s) => sum + s.amount, 0);
+    const confirmed = sales.filter(
+      (sale) => sale.status === "CONFIRMED"
+    );
+
+    const total = confirmed.reduce(
+      (sum, sale) => sum + sale.amount,
+      0
+    );
+
     const count = confirmed.length;
-    const pending = sales.filter((s) => s.status === "PENDING").length;
-    const average = count > 0 ? Math.round(total / count) : 0;
-    return { total, count, pending, average };
+
+    const pending = sales.filter(
+      (sale) => sale.status === "PENDING"
+    ).length;
+
+    return {
+      total,
+      count,
+      pending,
+      average: count > 0 ? total / count : 0,
+    };
   }, [sales]);
 
-  return { sales, addSale, confirmSale, metrics };
+  return {
+    merchant,
+    sales,
+    loading,
+    error,
+    refresh,
+    metrics,
+  };
 }
